@@ -1,0 +1,225 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppShell } from "./components/layout/AppShell";
+import {
+  ToastNotification,
+  type ToastMessage,
+} from "./components/ui/ToastNotification";
+import { UI_TIMINGS } from "./config/appConfig";
+import { AnalysisResultsView } from "./features/analysis/components/AnalysisResultsView";
+import {
+  AnalysisEmptyState,
+  AnalysisErrorState,
+  AnalysisLoadingState,
+} from "./features/analysis/components/AnalysisStateView";
+import { RequestInputPanel } from "./features/analysis/components/RequestInputPanel";
+import { useBackendHealth } from "./features/analysis/hooks/useBackendHealth";
+import { useRequestAnalysis } from "./features/analysis/hooks/useRequestAnalysis";
+import { EditableBriefPreview } from "./features/brief/components/EditableBriefPreview";
+import { useEditableBrief } from "./features/brief/hooks/useEditableBrief";
+import { HowItWorksView } from "./features/guide/components/HowItWorksView";
+import { LandingPage } from "./features/landing/components/LandingPage";
+import { SavedBriefsPlaceholder } from "./features/saved/components/SavedBriefsPlaceholder";
+import { SAMPLE_CLIENT_REQUEST } from "./mocks/sampleAnalysis";
+import { defaultAnalysisService } from "./services/mockAnalysisService";
+import type { NavItem, NavRouteId } from "./types/navigation";
+
+const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: "workspace",
+    label: "Workspace",
+    description: "Analyse requests & briefs",
+  },
+  {
+    id: "new-analysis",
+    label: "New Analysis",
+    description: "Start a fresh review",
+  },
+  {
+    id: "saved-briefs",
+    label: "Saved Briefs",
+    description: "Disabled in Phase 2",
+    statusLabel: "Soon",
+  },
+  {
+    id: "how-it-works",
+    label: "How It Works",
+    description: "Workflow & evidence rules",
+  },
+];
+
+export default function App() {
+  const [activeRoute, setActiveRoute] = useState<NavRouteId>("landing");
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const toastIdRef = useRef(0);
+
+  const { health, retry: retryHealth } = useBackendHealth();
+  const analysis = useRequestAnalysis(defaultAnalysisService);
+  const editableBrief = useEditableBrief(analysis.result);
+
+  const showToast = useCallback((tone: "success" | "error", text: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastIdRef.current += 1;
+    setToast({ id: toastIdRef.current, tone, text });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, UI_TIMINGS.toastDurationMs);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
+  const focusRequestInput = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  }, []);
+
+  const openWorkspace = useCallback(() => {
+    setActiveRoute("workspace");
+    scrollToTop();
+    focusRequestInput();
+  }, [focusRequestInput, scrollToTop]);
+
+  const navigateHome = useCallback(() => {
+    setActiveRoute("landing");
+    scrollToTop();
+  }, [scrollToTop]);
+
+  const handleSelectRoute = useCallback(
+    (routeId: NavRouteId) => {
+      if (routeId === "new-analysis") {
+        analysis.clearAll();
+        setActiveRoute("workspace");
+        scrollToTop();
+        focusRequestInput();
+        return;
+      }
+      setActiveRoute(routeId);
+      scrollToTop();
+    },
+    [analysis, focusRequestInput, scrollToTop]
+  );
+
+  const handleLoadExample = useCallback(() => {
+    analysis.loadExample();
+    setActiveRoute("workspace");
+    focusRequestInput();
+  }, [analysis, focusRequestInput]);
+
+  const handleTryExampleFromLanding = useCallback(() => {
+    analysis.loadExample();
+    setActiveRoute("workspace");
+    scrollToTop();
+    void analysis.analyse(SAMPLE_CLIENT_REQUEST);
+  }, [analysis, scrollToTop]);
+
+  if (activeRoute === "landing") {
+    return (
+      <>
+        <LandingPage
+          onOpenWorkspace={openWorkspace}
+          onTryExample={handleTryExampleFromLanding}
+        />
+        <ToastNotification toast={toast} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
+  return (
+    <AppShell
+      navItems={WORKSPACE_NAV_ITEMS}
+      activeRoute={activeRoute}
+      onSelectRoute={handleSelectRoute}
+      onNavigateHome={navigateHome}
+      health={health}
+      onRetryHealth={retryHealth}
+    >
+      {activeRoute === "workspace" ? (
+        <div className="space-y-8">
+          <RequestInputPanel
+            requestText={analysis.requestText}
+            validationError={analysis.validationError}
+            isLoading={analysis.status === "loading"}
+            serviceMode={analysis.serviceMode}
+            textareaRef={textareaRef}
+            onChangeText={analysis.setRequestText}
+            onAnalyse={() => void analysis.analyse()}
+            onClear={analysis.clearAll}
+            onLoadExample={handleLoadExample}
+          />
+
+          {analysis.status === "idle" ? (
+            <AnalysisEmptyState onLoadExample={handleLoadExample} />
+          ) : null}
+
+          {analysis.status === "loading" ? <AnalysisLoadingState /> : null}
+
+          {analysis.status === "error" && analysis.error ? (
+            <AnalysisErrorState
+              error={analysis.error}
+              onLoadExample={handleLoadExample}
+              onClear={analysis.clearAll}
+            />
+          ) : null}
+
+          {analysis.status === "success" &&
+          analysis.result &&
+          editableBrief.brief ? (
+            <AnalysisResultsView
+              analysis={analysis.result}
+              deliverables={analysis.deliverables}
+              onToggleDeliverable={analysis.toggleDeliverable}
+              briefSection={
+                <EditableBriefPreview
+                  brief={editableBrief.brief}
+                  isDirty={editableBrief.isDirty}
+                  isSampleData={analysis.result.isSampleData}
+                  onUpdateField={editableBrief.updateField}
+                  onUpdateListItem={editableBrief.updateListItem}
+                  onAddListItem={editableBrief.addListItem}
+                  onRemoveListItem={editableBrief.removeListItem}
+                  onReset={editableBrief.resetBrief}
+                  onNotify={showToast}
+                />
+              }
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {activeRoute === "saved-briefs" ? (
+        <SavedBriefsPlaceholder
+          onGoToWorkspace={() => setActiveRoute("workspace")}
+        />
+      ) : null}
+
+      {activeRoute === "how-it-works" ? (
+        <HowItWorksView onStartWorkspace={() => setActiveRoute("workspace")} />
+      ) : null}
+
+      <ToastNotification toast={toast} onDismiss={dismissToast} />
+    </AppShell>
+  );
+}
