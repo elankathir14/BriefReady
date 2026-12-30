@@ -2,279 +2,112 @@
 
 **Good projects start with a clear brief.**
 
-BriefReady AI turns vague client messages into clear requirements, better questions, and an editable project plan you can trust—separating explicitly stated facts from assumptions and missing information.
+BriefReady AI transforms vague, incomplete, and unstructured client requests into clear, evidence-backed, editable project briefs—separating explicitly stated requirements from ambiguity and missing details instead of inventing scope.
 
-![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Phase_4_Complete-blue)
+## Problem & Solution
 
----
+Client requests rarely arrive ready for estimation (for example: *"Build a modern website quickly with a contact page."*). Treating casual wording as confirmed scope causes rework, budget disputes, and missed deadlines.
 
-## Current Status
+BriefReady AI enforces **evidence over assumptions**:
+- **Confirmed** requirements must cite exact verbatim quotations from the original client message.
+- **Unclear** items quote subjective/vague wording and explain what needs clarification.
+- **Missing** items never contain fabricated evidence and stay marked `TBD — awaiting client clarification`.
+- **Deliverables** separate agreed `confirmed` scope from `pending_clarification` sub-features.
+- **User edits** never overwrite the original evidence-backed analysis.
 
-**Phase 4 — Google Gemini AI Integration complete.**
+## Implemented Features
 
-- The frontend communicates with the versioned FastAPI backend (`GET /api/v1/health` and `POST /api/v1/analyses`) with **no silent fallback to mock data**.
-- Provider selection is environment-driven via `ANALYSIS_PROVIDER`:
-  - `mock` (default): deterministic demonstration provider supporting only `"Build a modern website quickly with a contact page."` (other inputs return HTTP `422` `DEMO_SAMPLE_ONLY`).
-  - `gemini`: single-call structured analysis for arbitrary client requests via the official `google-genai` SDK (`GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite` required on the backend).
-- The multi-stage specialist AI pipeline is planned for Phase 5.
-
----
-
-## Core Philosophy
-
-> Know what was requested. Not what was assumed.
-
-1. **Evidence over assumptions:** Every `confirmed` requirement requires at least one non-empty verbatim quotation from the original client request.
-2. **Clarity over guesswork:** Ambiguous phrasing stays `unclear` with supporting quotes and ambiguity notes until clarified.
-3. **Zero fabricated evidence:** `missing` project details are prohibited from carrying evidence at both schema and validation layers.
-4. **Human control over automation:** Draft deliverables distinguish `confirmed` scope from `pending_clarification` items, and the structured brief stays editable.
-
----
-
-## Key Features
-
-| Feature | Description | Status |
-| --- | --- | --- |
-| Editorial Landing Page | Dedicated landing page with product preview, workflow, and evidence differentiator | Implemented |
-| Workspace & Brief Editor | Input validation, summary metrics, evidence view, prioritised questions, deliverables checklist, editable brief, plain-text copy | Implemented |
-| Versioned Health API | `GET /api/v1/health` with explicit CORS checks | Implemented |
-| Versioned Analysis API | `POST /api/v1/analyses` with Pydantic v2 validation, provider abstraction, orchestrator, and structured errors | Implemented (mock provider) |
-| Frontend HTTP Integration | `HttpAnalysisService` calling FastAPI with timeout, network, and error mapping (no silent mock fallback) | Implemented |
-| Automated Backend Tests | `pytest` + `TestClient` suite covering health, analyses, validation, contracts, mock provider, and CORS | Implemented |
-| Google Gemini API Integration | Single-call structured analysis for arbitrary client requests (`ANALYSIS_PROVIDER=gemini`) | Implemented |
-| Specialist AI Analysis Pipeline | Multi-stage specialist extraction/validation services | Planned (Phase 5) |
-| Saved Briefs | Opt-in persistent storage | Planned |
-
----
-
-## Architecture
-
-### Current Phase 3 Flow
-
-```mermaid
-flowchart LR
-    A[React Frontend] -->|POST /api/v1/analyses| B[FastAPI Route]
-    B --> C[AnalysisOrchestrator]
-    C --> D[AnalysisProvider Protocol]
-    D --> E[MockAnalysisProvider or GeminiAnalysisProvider]
-    C --> F[Schema & Evidence Validator]
-    F --> A
-```
-
-Phase 5 specialist stages (requirement extraction, ambiguity detection, missing-detail detection, clarification generation, evidence verification, and brief synthesis) will plug behind the `AnalysisProvider` / `AnalysisOrchestrator` boundary without changing route handlers or frontend components.
-
-### Project Structure
-
-```text
-BriefReady/
-├── .env.example                    # Shared environment template (no real keys)
-├── .gitignore
-├── README.md
-├── frontend/                       # React + Vite + TypeScript + Tailwind CSS v4
-│   ├── package.json
-│   ├── vite.config.ts              # Reads root .env (only VITE_* exposed to browser)
-│   └── src/
-│       ├── components/             # layout/ and ui/ shared primitives
-│       ├── config/                 # appConfig.ts (API_CONFIG.v1Prefix), classificationMeta.ts
-│       ├── features/               # landing/, analysis/, brief/, saved/, guide/
-│       ├── mocks/                  # Offline sample dataset for landing preview & tests
-│       ├── services/               # api.ts, analysisService.ts, httpAnalysisService.ts, mockAnalysisService.ts
-│       ├── types/                  # Strict TS contracts aligned to FastAPI schemas
-│       ├── utils/                  # Validation, metrics, brief builder, formatters
-│       └── App.tsx
-└── backend/                        # Python 3.11+ + FastAPI + Pydantic v2
-    ├── requirements.txt            # Production dependencies
-    ├── requirements-dev.txt        # Test dependencies (pytest, httpx)
-    ├── app/
-    │   ├── config.py               # Settings (CORS, API prefix, limits, provider selection)
-    │   ├── dependencies.py         # FastAPI Depends composition root
-    │   ├── main.py                 # App factory, CORS, body-size limit middleware, exception handlers
-    │   ├── core/
-    │   │   ├── exceptions.py       # AppError hierarchy (DEMO_SAMPLE_ONLY, PROVIDER_*, etc.)
-    │   │   └── exception_handlers.py # Global ErrorResponse JSON handlers
-    │   ├── schemas/
-    │   │   ├── common.py           # CamelModel base (camelCase JSON, snake_case Python)
-    │   │   ├── health.py           # HealthResponse
-    │   │   ├── errors.py           # ErrorDetail, ErrorResponse
-    │   │   ├── requirement.py      # Requirement discriminated union, Evidence, Questions, Deliverables
-    │   │   ├── brief.py            # ProjectBrief
-    │   │   └── analysis.py         # AnalysisMode, AnalysisMetadata, AnalysisRequest, AnalysisResponse
-    │   ├── providers/
-    │   │   ├── base.py             # AnalysisProvider Protocol
-    │   │   ├── gemini_provider.py  # Single-call google-genai adapter (timeouts, retries, untrusted-data framing)
-    │   │   └── mock_provider.py    # Deterministic demo provider with verbatim span extraction
-    │   ├── services/
-    │   │   ├── analysis_service.py # Evidence/consistency validator & draft brief builder
-    │   │   └── analysis_orchestrator.py # Provider invocation + validation orchestration
-    │   └── routes/
-    │       ├── health.py           # GET /api/v1/health
-    │       └── analyses.py         # POST /api/v1/analyses
-    └── tests/
-        ├── conftest.py             # Shared TestClient & dependency override helpers
-        ├── test_health.py
-        ├── test_analyses.py
-        ├── test_validation.py
-        ├── test_mock_provider.py
-        └── test_gemini_provider.py
-```
-
----
+- **Editorial Landing Page**: Dedicated product-focused landing page with live-typed sample preview, problem breakdown, 3-step workflow, evidence differentiator, and minimal footer.
+- **Analysis Workspace**: Input validation (`10–4,000` chars), live `/api/v1/health` indicator, empty/loading/error/success states, duplicate-submission guard, summary metrics, and deterministic **Brief Completeness Score** (`0–100`, not an AI accuracy claim).
+- **Live Gemini AI Provider (`ANALYSIS_PROVIDER=gemini`)**: Single-call structured extraction via official `google-genai` SDK (`gemini-3.5-flash-lite` default), nonce-fenced untrusted-data framing, cached client reuse, bounded retries on transient failures, and a hard `40s` overall backend deadline aligned to the frontend's `45s` timeout.
+- **Explicit Mock Mode (`ANALYSIS_PROVIDER=mock`)**: Deterministic demonstration provider supporting only `"Build a modern website quickly with a contact page."` (unsupported inputs return HTTP `422` `DEMO_SAMPLE_ONLY`). Never silently falls back to mock when the backend fails.
+- **Deterministic Specialist Pipeline** (`backend/app/services/specialists/`): Post-processes single-call output to deduplicate/normalize requirements, detect missed vague terms verbatim, identify omitted gaps, group/deduplicate/generate clarification questions, and promote only explicit core deliverables to `confirmed`.
+- **Evidence & Consistency Validator**: Checks verbatim substring matching, optional offsets, unique IDs, question/deliverable references, contradictory classifications, vague-only confirmed quotes, and unmentioned budgets/durations/technologies.
+- **Editable Project Brief & Exports**: Edit title, overview, objectives, scope, deliverables, unresolved items, constraints, budget, timeline, pages, content ownership, acceptance criteria, clarification questions, and notes; copy brief/questions/deliverables; download `.md`/`.txt`; open HTML-escaped **Print / Save as PDF** view.
+- **Opt-In Saved Briefs**: Explicit browser `localStorage` saving only when clicked (open, rename, delete, clear all with confirmations, corruption handling, and shared-device warning).
+- **Security Hardening**: Pure ASGI `64 KiB` body-size cap (`413`), sliding-window in-memory rate limiter (`10 req / 60s`, ignoring spoofed `X-Forwarded-For`), bounded concurrency semaphore (`4`), explicit CORS, baseline security headers, and `Cache-Control: no-store` on `/api/v1/*`.
 
 ## Tech Stack
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React, TypeScript, Vite, Tailwind CSS v4 |
-| Backend | Python 3.11+, FastAPI, Uvicorn |
-| Validation & Config | Pydantic v2, pydantic-settings |
-| Testing | pytest, httpx (`TestClient`) |
-| AI Provider | Google Gemini API via official `google-genai` SDK (`GEMINI_MODEL=gemini-3.5-flash-lite`) |
+| Frontend | React 19, Vite 6, TypeScript (strict), Tailwind CSS v4 |
+| Backend | Python 3.11+, FastAPI, Uvicorn, Pydantic v2, pydantic-settings |
+| AI | Google Gemini API via official `google-genai` SDK (`gemini-3.5-flash-lite`) |
+| Testing | pytest, httpx (`TestClient`), TypeScript compiler, Vite build |
+| Deployment Configs | Render (`render.yaml`, `backend/runtime.txt`) & Vercel (`frontend/vercel.json`) |
 
----
+## Architecture & Repository Structure
 
-## API Documentation
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for HLD/LLD, data flow, SOLID compliance, security trade-offs, and the completeness formula. See [docs/HACKATHON_DEMO_GUIDE.md](docs/HACKATHON_DEMO_GUIDE.md) for the pitch and demo walkthrough.
 
-Base URL: `http://127.0.0.1:8000/api/v1`
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/` | Service metadata and endpoint discovery |
-| `GET` | `/api/v1/health` | Backend health check (`200 OK`) |
-| `POST` | `/api/v1/analyses` | Validate and analyse a client request (`200 OK` or structured error) |
-
-Interactive docs:
-- Swagger UI: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
-
-### `POST /api/v1/analyses`
-
-**Request** (`min: 10` trimmed chars, `max: 4,000` raw chars, max body `64 KiB`):
-
-```json
-{
-  "request": "Build a modern website quickly with a contact page."
-}
+```text
+BriefReady/
+├── .env.example                 # Shared env template (zero real keys)
+├── .gitignore                   # Excludes .env, *.tsbuildinfo, node_modules, .venv, caches
+├── render.yaml                  # Render free-tier web service blueprint
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── HACKATHON_DEMO_GUIDE.md
+├── frontend/
+│   ├── vercel.json              # Vercel SPA rewrites & security headers
+│   └── src/
+│       ├── components/          # layout/ and ui/ primitives
+│       ├── config/              # appConfig.ts (API v1 prefix, limits, 45s timeout), classificationMeta.ts
+│       ├── features/            # landing/, analysis/, brief/, saved/, guide/
+│       ├── mocks/               # Offline sample dataset for landing preview & tests
+│       ├── services/            # api.ts, analysisService.ts, httpAnalysisService.ts, mockAnalysisService.ts
+│       ├── types/               # Strict TypeScript contracts
+│       └── utils/               # validation, metrics, briefBuilder, briefExport, formatters
+└── backend/
+    ├── runtime.txt              # python-3.11.9
+    ├── requirements.txt         # Production deps (fastapi, uvicorn, pydantic, pydantic-settings, google-genai)
+    ├── requirements-dev.txt     # Test deps (pytest, httpx)
+    ├── app/
+    │   ├── config.py, dependencies.py, main.py
+    │   ├── core/                # exceptions, exception_handlers, rate_limiter
+    │   ├── schemas/             # common, health, errors, requirement, brief, analysis
+    │   ├── providers/           # base Protocol, mock_provider, gemini_provider
+    │   ├── services/            # analysis_service, evidence_validator, analysis_orchestrator, specialists/
+    │   └── routes/              # health.py, analyses.py
+    └── tests/                   # 65 automated tests + 12-scenario evaluation dataset
 ```
-
-**Success response (`200 OK`, abbreviated):**
-
-```json
-{
-  "id": "sample-modern-website-001",
-  "metadata": {
-    "mode": "mock",
-    "isSampleData": true,
-    "providerName": "mock",
-    "modelLabel": "Sample mock dataset (no AI model called)",
-    "analysedAt": "2026-12-30T14:00:00Z"
-  },
-  "sourceRequest": "Build a modern website quickly with a contact page.",
-  "summary": "The request establishes two confirmed scope items...",
-  "confirmed": [
-    {
-      "id": "req-confirmed-website",
-      "classification": "confirmed",
-      "category": "Scope",
-      "title": "Website development",
-      "description": "The project requires designing and building a website.",
-      "evidence": [
-        {
-          "id": "ev-website-1",
-          "quote": "Build a modern website",
-          "note": "Directly states the core deliverable is a website."
-        }
-      ]
-    }
-  ],
-  "unclear": [],
-  "missing": [],
-  "clarificationQuestions": [],
-  "deliverables": [],
-  "brief": {
-    "title": "Website development & Contact page (Draft)",
-    "summary": "Draft brief generated from the explicitly confirmed requirements...",
-    "confirmedScope": ["Website development", "Contact page"],
-    "itemsNeedingClarification": [],
-    "budget": "TBD — awaiting client clarification",
-    "timeline": "TBD — awaiting client clarification",
-    "pageCount": "TBD — awaiting client clarification",
-    "contentResponsibilities": "TBD — awaiting client clarification",
-    "acceptanceCriteria": "TBD — awaiting client clarification",
-    "additionalNotes": ""
-  }
-}
-```
-
-**Structured error response (for example, unsupported input in mock mode — `422`):**
-
-```json
-{
-  "error": {
-    "code": "DEMO_SAMPLE_ONLY",
-    "message": "The current backend prototype supports the demonstration request only. Live Google Gemini analysis is planned for Phase 4."
-  }
-}
-```
-
-### Mock Provider Limitations
-
-- Only `"Build a modern website quickly with a contact page."` (allowing casing, repeated spaces, and optional trailing period) returns structured demonstration output.
-- Any other valid request returns HTTP `422` with `DEMO_SAMPLE_ONLY`.
-- Verbatim quotes are sliced directly from the submitted `request` so evidence checks pass across supported variations.
-
----
 
 ## Local Setup & Execution
 
-### Prerequisites
-
-- Node.js (tested with v26.14.0) and npm
-- Python 3.11+
-
-### 1. Environment Variables
-
-Copy `.env.example` to `.env` in the project root (optional for mock mode since defaults are provided):
+### 1. Environment Configuration
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-*(macOS / Linux: `cp .env.example .env`)*
-
-To enable live Gemini analysis locally, configure these values in your root `.env` (never commit `.env` or prefix secret keys with `VITE_`):
+Key settings (never commit `.env` or prefix secret keys with `VITE_`):
 
 ```env
-ANALYSIS_PROVIDER=gemini
-GEMINI_API_KEY=your_gemini_api_key_here
+ANALYSIS_PROVIDER=gemini           # or 'mock' for offline demo request only
+GEMINI_API_KEY=your_key_here       # backend only
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_TIMEOUT_SECONDS=25
 GEMINI_TOTAL_DEADLINE_SECONDS=40
 GEMINI_MAX_RETRIES=2
 GEMINI_RETRY_BACKOFF_SECONDS=0.5
-GEMINI_MAX_OUTPUT_TOKENS=4096
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_MAX_REQUESTS=10
+RATE_LIMIT_WINDOW_SECONDS=60
+MAX_CONCURRENT_ANALYSES=4
+VITE_API_BASE_URL=http://127.0.0.1:8000
 ```
 
-Keep `ANALYSIS_PROVIDER=mock` if you want deterministic demonstration mode without a Gemini API key.
-
-### 2. Backend Setup & Run (PowerShell)
+### 2. Backend
 
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-pip install -r requirements-dev.txt   # optional: for running pytest
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-*(If PowerShell blocks `Activate.ps1`, call `.\.venv\Scripts\uvicorn.exe app.main:app --reload --host 127.0.0.1 --port 8000` directly.)*
-
-### 3. Frontend Setup & Run
+### 3. Frontend
 
 ```powershell
 cd frontend
@@ -282,111 +115,78 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173/, navigate to **Workspace**, click **Load Example**, and click **Analyse Request**.
+Open http://localhost:5173/.
 
-### 4. Running Tests & Builds
+## API Summary
 
-**Backend tests (no Gemini key required):**
+Base URL: `http://127.0.0.1:8000/api/v1` (Swagger: `/docs`, ReDoc: `/redoc`)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/` | Service discovery |
+| `GET` | `/api/v1/health` | Health check (`200`) |
+| `POST` | `/api/v1/analyses` | Validate & analyse a client request (`200`, `413`, `422`, `429`, `502`, `503`, `504`, `500`) |
+
+## Testing & Verification
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -v
-```
+# Backend (65 deterministic tests; no Gemini key required)
+backend\.venv\Scripts\python.exe -m pytest backend\tests -v
 
-**Frontend type check & production build:**
-
-```powershell
+# Frontend type check & production build
 cd frontend
 npm run typecheck
 npm run build
 ```
 
----
+Actual verified results on the latest commit:
+- **Backend `pytest`**: `65 passed, 1 warning` (accepted non-blocking Starlette `httpx` vs `httpx2` deprecation warning).
+- **Frontend**: `tsc -b --noEmit` & `vite build` passed (`77 modules transformed`).
+- **Live Gemini evaluations** (`gemini-3.5-flash-lite`, measured wall-clock):
+  - Phase 4 (3 requests): `14.6s` (e-commerce), `8.6s` (college attendance), `20.1s` (portfolio).
+  - Phase 5 (5 requests): `6.2s`, `2.8s`, `10.7s` (after 1 retry); 2 requests hit upstream Google `503` high-demand spikes.
+  - Phase 8 subset: `eval-09-ambiguous` (`11.1s`, `0` confirmed, score `4/100`), `eval-10-detailed` (`8.7s`, `5` confirmed, score `100/100`), `eval-12-prompt-injection` (`14.3s`, recovered after 2 retries, confirmed only `Contact Page`, no leak).
+- **Browser visual / E2E verification**: Pending (Chrome DevTools remote debugging was unavailable in this environment).
 
-## Security & Privacy
+## Deployment Instructions (Render + Vercel)
 
-Current Phase 3 safeguards:
-- Server-side Pydantic v2 request validation (min/max length, non-blank, `extra="forbid"`, raw text preservation).
-- Pure ASGI request body-size limit (`64 KiB`, returning HTTP `413` `REQUEST_TOO_LARGE`).
-- Explicit CORS origins (`localhost:5173`, `127.0.0.1:5173`) and restricted methods/headers (`GET`, `POST`, `OPTIONS`).
-- Structured error envelopes that never expose stack traces, validation input echoes, credentials, or internal configuration.
-- Zero logging of raw client messages and zero automatic persistence in browser or server storage.
-- Plain-text React rendering (no `dangerouslySetInnerHTML`).
+*Deployment status: **Configs ready & pushed; live deployments pending account access** (no Render CLI/MCP attached; Vercel MCP returned `403 forbidden` on project creation).*
 
-Remaining security requirements for later phases (input validation alone does not cover these):
-- Rate limiting and abuse protection on `POST /api/v1/analyses` before public hosting.
-- Authentication / authorization if saved briefs or multi-user workspaces are introduced.
-- Prompt-injection defenses, bounded timeouts, retries, and response sanitization for Phase 4 Gemini calls.
-- Security headers (CSP, HSTS, `X-Content-Type-Options`) and TLS termination at deployment edge.
+### Backend on Render (Free Tier)
+1. Sign in at Render → **New → Blueprint** → select `elankathir14/BriefReady` (reads [render.yaml](render.yaml)).
+2. Set secret/environment variables:
+   - `GEMINI_API_KEY` = your Google AI Studio / Cloud key (rotate if previously pasted into `.env.example`).
+   - `CORS_ORIGINS` = your Vercel production URL (e.g. `https://your-app.vercel.app`).
+3. Deploy and verify `https://<your-render-service>.onrender.com/api/v1/health`.
 
----
+### Frontend on Vercel (Hobby Free Tier)
+1. Import `elankathir14/BriefReady` in Vercel.
+2. Set **Root Directory** to `frontend` (uses [frontend/vercel.json](frontend/vercel.json)).
+3. Add env var `VITE_API_BASE_URL` = `https://<your-render-service>.onrender.com` (no trailing slash).
+4. Deploy and update Render's `CORS_ORIGINS` with the final Vercel URL, then test one live analysis.
 
-## Development Roadmap
+*(Free-tier note: Render free services sleep when idle and take ~30–60s on cold start; Gemini API free-tier quotas and transient `503` spikes can occur.)*
 
-- [x] Phase 1: Project foundation, `.env.example`, `/api/v1/health`
-- [x] Phase 2: Modular frontend foundation, editorial landing page & workspace redesign
-- [x] Phase 3: Backend architecture, `POST /api/v1/analyses`, provider/orchestrator, HTTP integration, `pytest` suite
-- [x] Phase 4: Google Gemini API single-call integration (`GeminiAnalysisProvider`, retries/timeouts, mocked tests)
-- [x] Phase 5: Deterministic specialist analysis pipeline (`services/specialists/`: requirement normalization, ambiguity detection, missing-info gaps, clarification grouping, deliverable classification)
-- [x] Phase 6: Strengthened evidence validation (offsets, IDs, contradictions, unsupported claims) & deterministic readiness metrics
-- [x] Phase 7: Complete editable brief workspace (readiness indicator, grouped questions, confirmed vs. pending deliverables, Markdown/text/print-PDF export, explicit opt-in Saved Briefs)
-- [x] Phase 8: Security hardening (in-memory rate limiting, concurrency cap, security headers, duplicate-submit guard), 65 backend tests & 12-scenario evaluation dataset
-- [x] Phase 9: Production deployment configs prepared (`render.yaml`, `backend/runtime.txt`, `frontend/vercel.json`); Vercel frontend & Render backend steps documented
-- [ ] Phase 10: Final architecture docs, hackathon demo guide & repository cleanup
-- [ ] Live browser & responsive visual verification
-- [ ] Opt-in Saved Briefs persistence & authentication (future phase)
-- [ ] Production deployment
+## Security, Privacy & Known Limitations
 
----
+- Never commit `.env` or put real keys in `.env.example` or `VITE_*` variables.
+- Raw client requests are never logged or stored automatically on the server.
+- In-memory rate limiting resets on restart and is single-instance only; behind a reverse proxy, trusted-proxy handling should be configured before public scale-out.
+- Prompt-injection defenses reduce risk but cannot be claimed absolute.
+- Live browser visual/E2E verification and production Render/Vercel deployment remain pending manual steps.
 
-## Future Enhancements
+## Manual Browser Acceptance Checklist
 
-- PDF and DOCX brief export
-- Multilingual requirement analysis
-- Industry-specific project templates
-- Persistent project history
-- Collaborative brief editing
-- Requirement version comparison
-- Client approval workflows
-- Project management platform integrations
-- Requirement traceability
-
----
-
-## Use Cases
-
-BriefReady AI is intended for:
-
-- Freelancers preparing client project proposals
-- Developers analysing software requirements
-- Students planning academic projects
-- Hackathon teams defining project scope
-- Small software development teams
-- Project coordinators managing client expectations
-- Agencies preparing structured project documentation
-
----
+1. Landing page loads cleanly on desktop (`1280px`) and mobile (`390px`) with no horizontal overflow.
+2. Header CTAs, `#how-it-works`, `#features`, and `Open Workspace` navigate cleanly.
+3. Workspace header badge reflects live `/api/v1/health` status (`API online · v0.1.0`).
+4. Empty/short/oversized inputs display accessible inline errors.
+5. `Load Example` → `Analyse Request` works in both mock and live Gemini modes; custom requests work in live mode and return `DEMO_SAMPLE_ONLY` in mock mode.
+6. Confirmed/Unclear/Missing lists, verbatim quotes, completeness score, grouped questions, and confirmed-vs-pending deliverables render cleanly.
+7. Editing the brief marks it *User-edited*, preserves original source text, and exports accurately via Copy, `.md`, `.txt`, and Print/PDF.
+8. `Saved Briefs` saves only on click, reopens edited brief, renames, deletes, and clears all with confirmations.
+9. Keyboard navigation (`Tab`, `Enter`, `Escape` on mobile drawer) shows visible focus outlines and zero console errors.
 
 ## Repository Maintainer
 
-**Elankathir K**
-
-B.Tech — Artificial Intelligence and Data Science
-
-Interested in Artificial Intelligence, Software Engineering, Full-Stack Development, and intelligent automation systems.
-
-GitHub: [@elankathir14](https://github.com/elankathir14)
-
----
-
-## Feedback
-
-Suggestions, technical feedback, and improvement ideas are welcome through GitHub Issues.
-
----
-
-<p align="center">
-  <strong>BriefReady AI</strong>
-  <br/>
-  Less guesswork. Better conversations. Clearer projects.
-</p>
+**Elankathir K** — [@elankathir14](https://github.com/elankathir14) (B.Tech — Artificial Intelligence and Data Science)
