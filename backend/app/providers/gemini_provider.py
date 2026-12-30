@@ -51,7 +51,7 @@ Evidence and honesty rules:
 - Every `unclear` item MUST cite an exact, verbatim ambiguous phrase from the client message and explain why it is subjective or underspecified.
 - Every `missing` item represents essential project information absent from the message (for example budget, timeline, total scope/pages, content responsibilities, or acceptance criteria) and MUST NOT include evidence.
 - Every `clarification_questions` entry must reference valid requirement IDs emitted in `confirmed`, `unclear`, or `missing`.
-- Deliverables must distinguish `confirmed` scope from `pending_clarification` items. Only explicitly stated deliverables may be marked `confirmed`.
+- Deliverables must distinguish `confirmed` scope from `pending_clarification` items. An explicitly requested core product or page (for example, "e-commerce website", "college attendance management application", "portfolio website") IS a `confirmed` deliverable even when its detailed sub-features remain unclear; unrequested or unresolved sub-features (for example, payment gateway, product catalogue workflow, delivery options, admin panel, biometric integration) MUST be marked `pending_clarification` and NEVER marked `confirmed`.
 - Use short, unique, deterministic-style IDs (for example `req-c-1`, `req-u-1`, `req-m-1`, `ev-1`, `q-1`, `del-1`).
 - Keep descriptions concise, natural, and accurate."""
 

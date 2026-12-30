@@ -152,13 +152,23 @@ def test_gemini_provider_analyses_arbitrary_request_with_live_metadata() -> None
     assert result.metadata.model_label == "gemini-flash-latest"
     assert result.source_request == CUSTOM_REQUEST
     assert len(result.confirmed) == 2
-    assert len(result.missing) == 1
-    assert result.missing[0].evidence is None
+    assert len(result.missing) >= 1
+    assert any(item.title == "Budget" for item in result.missing)
+    assert all(item.evidence is None for item in result.missing)
     assert result.brief.confirmed_scope == [
         "Clinic booking portal",
         "Appointment reminders",
     ]
     assert len(fake_client.models.calls) == 1
+    assert any(
+        d.title == "Clinic booking portal" and d.basis.value == "confirmed"
+        for d in result.deliverables
+    )
+    assert any(
+        d.title == "Notification channel integration"
+        and d.basis.value == "pending_clarification"
+        for d in result.deliverables
+    )
 
     # Verify untrusted-data framing and deterministic config.
     call = fake_client.models.calls[0]

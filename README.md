@@ -327,7 +327,8 @@ Remaining security requirements for later phases (input validation alone does no
 - [x] Phase 2: Modular frontend foundation, editorial landing page & workspace redesign
 - [x] Phase 3: Backend architecture, `POST /api/v1/analyses`, provider/orchestrator, HTTP integration, `pytest` suite
 - [x] Phase 4: Google Gemini API single-call integration (`GeminiAnalysisProvider`, retries/timeouts, mocked tests)
-- [ ] Phase 5: Specialist AI analysis pipeline & evaluation
+- [x] Phase 5: Deterministic specialist analysis pipeline (`services/specialists/`: requirement normalization, ambiguity detection, missing-info gaps, clarification grouping, deliverable classification)
+- [ ] Phase 6: Strengthened evidence validation & readiness metrics
 - [ ] Live browser & responsive visual verification
 - [ ] Opt-in Saved Briefs persistence & authentication (future phase)
 - [ ] Production deployment

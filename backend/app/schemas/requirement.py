@@ -95,6 +95,7 @@ class ClarificationQuestion(CamelModel):
     priority: QuestionPriority
     related_requirement_ids: list[str] = Field(min_length=1)
     related_classification: RequirementClassification
+    group: str | None = None
 
 
 class Deliverable(CamelModel):

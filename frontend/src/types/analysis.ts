@@ -48,6 +48,7 @@ export interface ClarificationQuestion {
   readonly priority: ClarificationPriority;
   readonly relatedRequirementIds: readonly string[];
   readonly relatedClassification: RequirementClassification;
+  readonly group?: string | null;
 }
 
 export type DeliverableBasis = "confirmed" | "pending_clarification";
