@@ -127,6 +127,7 @@ function mapApiResponseToAnalysisResult(
     clarificationQuestions: data.clarificationQuestions,
     deliverables: data.deliverables,
     brief: data.brief,
+    qualityMetrics: data.qualityMetrics ?? null,
   };
 }
 

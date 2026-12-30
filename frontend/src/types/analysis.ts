@@ -10,6 +10,8 @@ export interface Evidence {
   readonly id: string;
   readonly quote: string;
   readonly note: string;
+  readonly startOffset?: number | null;
+  readonly endOffset?: number | null;
 }
 
 interface BaseRequirement {
@@ -59,6 +61,18 @@ export interface Deliverable {
   readonly description: string;
   readonly basis: DeliverableBasis;
   readonly completed: boolean;
+  readonly relatedRequirementIds?: readonly string[];
+}
+
+export interface AnalysisQualityMetrics {
+  readonly confirmedCount: number;
+  readonly unclearCount: number;
+  readonly missingCount: number;
+  readonly highPriorityQuestionsCount: number;
+  readonly confirmedDeliverablesCount: number;
+  readonly pendingDeliverablesCount: number;
+  readonly readinessScore: number;
+  readonly readinessNote: string;
 }
 
 export interface AnalysisMetadata {
@@ -80,6 +94,7 @@ export interface AnalysisApiResponse {
   readonly clarificationQuestions: readonly ClarificationQuestion[];
   readonly deliverables: readonly Deliverable[];
   readonly brief: ProjectBrief;
+  readonly qualityMetrics?: AnalysisQualityMetrics | null;
 }
 
 export interface AnalysisResult {
@@ -97,6 +112,7 @@ export interface AnalysisResult {
   readonly clarificationQuestions: readonly ClarificationQuestion[];
   readonly deliverables: readonly Deliverable[];
   readonly brief?: ProjectBrief;
+  readonly qualityMetrics?: AnalysisQualityMetrics | null;
 }
 
 export type AnalysisErrorCode =

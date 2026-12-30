@@ -64,6 +64,19 @@ class AnalysisRequest(CamelModel):
         return value
 
 
+class AnalysisQualityMetrics(CamelModel):
+    """Deterministic brief-completeness indicators (not AI accuracy or confidence)."""
+
+    confirmed_count: int = Field(ge=0)
+    unclear_count: int = Field(ge=0)
+    missing_count: int = Field(ge=0)
+    high_priority_questions_count: int = Field(ge=0)
+    confirmed_deliverables_count: int = Field(ge=0)
+    pending_deliverables_count: int = Field(ge=0)
+    readiness_score: int = Field(ge=0, le=100)
+    readiness_note: str
+
+
 class AnalysisResponse(CamelModel):
     model_config = ConfigDict(
         alias_generator=CamelModel.model_config["alias_generator"],
@@ -132,3 +145,4 @@ class AnalysisResponse(CamelModel):
     clarification_questions: list[ClarificationQuestion]
     deliverables: list[Deliverable]
     brief: ProjectBrief
+    quality_metrics: AnalysisQualityMetrics | None = None

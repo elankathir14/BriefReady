@@ -7,6 +7,7 @@ from app.providers.base import AnalysisProvider
 from app.schemas.analysis import AnalysisRequest, AnalysisResponse
 from app.services.analysis_service import (
     build_initial_brief,
+    compute_quality_metrics,
     validate_analysis_consistency,
 )
 from app.services.specialists.ambiguity_detector import detect_and_normalize_ambiguities
@@ -96,4 +97,6 @@ class AnalysisOrchestrator:
 
         # Re-validate consistency after deterministic specialist processing.
         validate_analysis_consistency(payload.request, enriched)
-        return enriched
+        return enriched.model_copy(
+            update={"quality_metrics": compute_quality_metrics(enriched)}
+        )

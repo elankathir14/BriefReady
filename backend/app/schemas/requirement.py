@@ -27,6 +27,8 @@ class Evidence(CamelModel):
     id: str = Field(min_length=1)
     quote: str = Field(min_length=1)
     note: str = Field(min_length=1)
+    start_offset: int | None = Field(default=None, ge=0)
+    end_offset: int | None = Field(default=None, ge=0)
 
     @field_validator("quote", "note", "id")
     @classmethod
@@ -104,3 +106,4 @@ class Deliverable(CamelModel):
     description: str = Field(min_length=1)
     basis: DeliverableBasis
     completed: bool = False
+    related_requirement_ids: list[str] = Field(default_factory=list)

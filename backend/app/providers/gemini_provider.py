@@ -47,7 +47,8 @@ Security rules:
 
 Evidence and honesty rules:
 - Never invent requirements, budgets, deadlines, page counts, technologies, integrations, or acceptance criteria.
-- Every `confirmed` item MUST be explicitly requested in the client message and include at least one exact, verbatim substring copied character-for-character from inside the client request markers.
+- Every `confirmed` item MUST be explicitly requested in the client message and include at least one exact, verbatim substring copied character-for-character from inside the client request markers. Never rely solely on a single vague adjective like "modern" or "quickly" as a confirmed requirement.
+- Never place the same concept (for example, "Modern Design" or "Quick Delivery") in both `confirmed` and `unclear`. Ambiguous concepts belong strictly in `unclear`.
 - Every `unclear` item MUST cite an exact, verbatim ambiguous phrase from the client message and explain why it is subjective or underspecified.
 - Every `missing` item represents essential project information absent from the message (for example budget, timeline, total scope/pages, content responsibilities, or acceptance criteria) and MUST NOT include evidence.
 - Every `clarification_questions` entry must reference valid requirement IDs emitted in `confirmed`, `unclear`, or `missing`.
