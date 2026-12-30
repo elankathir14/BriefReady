@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     max_request_body_bytes: int = 65536
     analysis_provider: str = "mock"
 
+    # Single-instance MVP abuse protection & bounded concurrency.
+    rate_limit_enabled: bool = True
+    rate_limit_max_requests: int = 10
+    rate_limit_window_seconds: int = 60
+    max_concurrent_analyses: int = 4
+
     # Google Gemini API settings (Phase 4 — backend only, never exposed to frontend).
     # Keep frontend API_CONFIG.requestTimeoutMs (45s) strictly above gemini_total_deadline_seconds (40s).
     gemini_api_key: str = ""

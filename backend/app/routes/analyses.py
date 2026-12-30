@@ -1,6 +1,11 @@
 from fastapi import APIRouter, Depends, status
 
-from app.dependencies import get_analysis_orchestrator
+from app.core.rate_limiter import ConcurrencyGuard
+from app.dependencies import (
+    enforce_analysis_rate_limit,
+    get_analysis_orchestrator,
+    get_concurrency_guard,
+)
 from app.schemas.analysis import AnalysisRequest, AnalysisResponse
 from app.schemas.errors import ErrorResponse
 from app.services.analysis_orchestrator import AnalysisOrchestrator
@@ -56,6 +61,9 @@ router = APIRouter(tags=["analyses"])
 )
 def create_analysis(
     payload: AnalysisRequest,
+    _rate_limit: None = Depends(enforce_analysis_rate_limit),
+    guard: ConcurrencyGuard = Depends(get_concurrency_guard),
     orchestrator: AnalysisOrchestrator = Depends(get_analysis_orchestrator),
 ) -> AnalysisResponse:
-    return orchestrator.analyse(payload)
+    with guard.slot():
+        return orchestrator.analyse(payload)

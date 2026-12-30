@@ -21,8 +21,10 @@ export function useRequestAnalysis(service: AnalysisService) {
   const [error, setError] = useState<AnalysisError | null>(null);
   const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const inFlightRef = useRef(false);
 
   const cancelInFlight = useCallback(() => {
+    inFlightRef.current = false;
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -59,6 +61,9 @@ export function useRequestAnalysis(service: AnalysisService) {
 
   const analyse = useCallback(
     async (textOverride?: string) => {
+      if (inFlightRef.current) {
+        return false;
+      }
       const targetText = textOverride ?? requestText;
       const validation = validateClientRequest(targetText);
       if (!validation.isValid) {
@@ -69,6 +74,7 @@ export function useRequestAnalysis(service: AnalysisService) {
       cancelInFlight();
       const controller = new AbortController();
       abortControllerRef.current = controller;
+      inFlightRef.current = true;
 
       setValidationError(null);
       setError(null);
@@ -109,6 +115,7 @@ export function useRequestAnalysis(service: AnalysisService) {
       } finally {
         if (abortControllerRef.current === controller) {
           abortControllerRef.current = null;
+          inFlightRef.current = false;
         }
       }
     },

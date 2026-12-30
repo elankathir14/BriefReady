@@ -74,6 +74,41 @@ def _parse_content_length(headers: list[tuple[bytes, bytes]] | tuple[tuple[bytes
     return None
 
 
+class SecurityHeadersMiddleware:
+    """Adds baseline HTTP security headers and disables caching of API responses."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+
+        path: str = scope.get("path", "")
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", ()))
+                headers.extend(
+                    [
+                        (b"x-content-type-options", b"nosniff"),
+                        (b"x-frame-options", b"DENY"),
+                        (b"referrer-policy", b"strict-origin-when-cross-origin"),
+                        (
+                            b"permissions-policy",
+                            b"camera=(), microphone=(), geolocation=()",
+                        ),
+                    ]
+                )
+                if path.startswith(settings.api_v1_prefix):
+                    headers.append((b"cache-control", b"no-store"))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self._app(scope, receive, send_with_headers)
+
+
 def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
@@ -87,6 +122,7 @@ def create_app() -> FastAPI:
         RequestBodySizeLimitMiddleware,
         max_bytes=settings.max_request_body_bytes,
     )
+    application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

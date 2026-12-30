@@ -18,6 +18,13 @@ def sample_request() -> str:
     return SAMPLE_CLIENT_REQUEST
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limiter_state() -> None:
+    from app.dependencies import get_rate_limiter
+
+    get_rate_limiter().reset()
+
+
 @pytest.fixture()
 def client() -> TestClient:
     app = create_app()

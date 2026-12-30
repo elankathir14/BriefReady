@@ -88,3 +88,31 @@ class ProviderUnavailableError(AppError):
             message=message,
             status_code=503,
         )
+
+
+class RateLimitExceededError(AppError):
+    """Raised when a client exceeds the analysis API rate limit."""
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(
+            code="RATE_LIMITED",
+            message=(
+                f"Too many analysis requests. Please retry in {retry_after_seconds} seconds."
+            ),
+            status_code=429,
+        )
+        self.retry_after_seconds = max(1, retry_after_seconds)
+
+
+class ServerBusyError(AppError):
+    """Raised when bounded concurrent analysis capacity is saturated."""
+
+    def __init__(
+        self,
+        message: str = "Analysis capacity is temporarily busy. Please retry shortly.",
+    ) -> None:
+        super().__init__(
+            code="SERVER_BUSY",
+            message=message,
+            status_code=503,
+        )

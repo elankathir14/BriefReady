@@ -330,7 +330,8 @@ Remaining security requirements for later phases (input validation alone does no
 - [x] Phase 5: Deterministic specialist analysis pipeline (`services/specialists/`: requirement normalization, ambiguity detection, missing-info gaps, clarification grouping, deliverable classification)
 - [x] Phase 6: Strengthened evidence validation (offsets, IDs, contradictions, unsupported claims) & deterministic readiness metrics
 - [x] Phase 7: Complete editable brief workspace (readiness indicator, grouped questions, confirmed vs. pending deliverables, Markdown/text/print-PDF export, explicit opt-in Saved Briefs)
-- [ ] Phase 8: Testing, security hardening (rate limiting, concurrency cap, headers) & evaluation dataset
+- [x] Phase 8: Security hardening (in-memory rate limiting, concurrency cap, security headers, duplicate-submit guard), 65 backend tests & 12-scenario evaluation dataset
+- [ ] Phase 9: Render & Vercel deployment readiness and deployment
 - [ ] Live browser & responsive visual verification
 - [ ] Opt-in Saved Briefs persistence & authentication (future phase)
 - [ ] Production deployment

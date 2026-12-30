@@ -86,7 +86,7 @@ _STANDARD_GAP_RULES: tuple[_GapRule, ...] = (
         description="It is unclear who will supply final copy, branding assets, and imagery.",
         impact="Missing content frequently delays development and launch.",
         source_present_patterns=(
-            r"\b(we|i|client)\s+(will\s+)?(provide|supply)\s+(the\s+)?(content|copy|images|photos|assets|logo)\b",
+            r"\b(we|i|client)\s+(will\s+)?(provide|supply)\s+(?:(?:all|the|our|final)\s+)?(content|copy|images|photos|assets|logo)\b",
             r"\bcopywriting\b",
             r"\bbrand\s+guidelines\b",
         ),
