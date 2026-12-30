@@ -331,7 +331,8 @@ Remaining security requirements for later phases (input validation alone does no
 - [x] Phase 6: Strengthened evidence validation (offsets, IDs, contradictions, unsupported claims) & deterministic readiness metrics
 - [x] Phase 7: Complete editable brief workspace (readiness indicator, grouped questions, confirmed vs. pending deliverables, Markdown/text/print-PDF export, explicit opt-in Saved Briefs)
 - [x] Phase 8: Security hardening (in-memory rate limiting, concurrency cap, security headers, duplicate-submit guard), 65 backend tests & 12-scenario evaluation dataset
-- [ ] Phase 9: Render & Vercel deployment readiness and deployment
+- [x] Phase 9: Production deployment configs prepared (`render.yaml`, `backend/runtime.txt`, `frontend/vercel.json`); Vercel frontend & Render backend steps documented
+- [ ] Phase 10: Final architecture docs, hackathon demo guide & repository cleanup
 - [ ] Live browser & responsive visual verification
 - [ ] Opt-in Saved Briefs persistence & authentication (future phase)
 - [ ] Production deployment

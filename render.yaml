@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: briefready-ai-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: ENVIRONMENT
+        value: production
+      - key: APP_NAME
+        value: BriefReady AI API
+      - key: APP_VERSION
+        value: 0.1.0
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: ANALYSIS_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "25"
+      - key: GEMINI_TOTAL_DEADLINE_SECONDS
+        value: "40"
+      - key: GEMINI_MAX_RETRIES
+        value: "2"
+      - key: GEMINI_RETRY_BACKOFF_SECONDS
+        value: "0.5"
+      - key: GEMINI_MAX_OUTPUT_TOKENS
+        value: "4096"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: REQUEST_MIN_LENGTH
+        value: "10"
+      - key: REQUEST_MAX_LENGTH
+        value: "4000"
+      - key: MAX_REQUEST_BODY_BYTES
+        value: "65536"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "10"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: MAX_CONCURRENT_ANALYSES
+        value: "4"
