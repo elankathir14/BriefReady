@@ -9,17 +9,19 @@ BriefReady AI turns vague client messages into clear requirements, better questi
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Phase_3_Complete-blue)
+![Status](https://img.shields.io/badge/Status-Phase_4_Complete-blue)
 
 ---
 
 ## Current Status
 
-**Phase 3 — Backend Architecture & API Development complete.**
+**Phase 4 — Google Gemini AI Integration complete.**
 
-- The frontend communicates with the versioned FastAPI backend (`GET /api/v1/health` and `POST /api/v1/analyses`) with **no silent fallback to mock data** when the backend fails.
-- The backend uses a deterministic **`MockAnalysisProvider`** supporting only the approved demonstration request (`"Build a modern website quickly with a contact page."`). Arbitrary requests return HTTP `422` with `DEMO_SAMPLE_ONLY`.
-- **Google Gemini API integration is NOT implemented yet** (planned for Phase 4).
+- The frontend communicates with the versioned FastAPI backend (`GET /api/v1/health` and `POST /api/v1/analyses`) with **no silent fallback to mock data**.
+- Provider selection is environment-driven via `ANALYSIS_PROVIDER`:
+  - `mock` (default): deterministic demonstration provider supporting only `"Build a modern website quickly with a contact page."` (other inputs return HTTP `422` `DEMO_SAMPLE_ONLY`).
+  - `gemini`: single-call structured analysis for arbitrary client requests via the official `google-genai` SDK (`GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite` required on the backend).
+- The multi-stage specialist AI pipeline is planned for Phase 5.
 
 ---
 
@@ -44,7 +46,8 @@ BriefReady AI turns vague client messages into clear requirements, better questi
 | Versioned Analysis API | `POST /api/v1/analyses` with Pydantic v2 validation, provider abstraction, orchestrator, and structured errors | Implemented (mock provider) |
 | Frontend HTTP Integration | `HttpAnalysisService` calling FastAPI with timeout, network, and error mapping (no silent mock fallback) | Implemented |
 | Automated Backend Tests | `pytest` + `TestClient` suite covering health, analyses, validation, contracts, mock provider, and CORS | Implemented |
-| Google Gemini API Integration | Live analysis of arbitrary client requests | Planned (Phase 4) |
+| Google Gemini API Integration | Single-call structured analysis for arbitrary client requests (`ANALYSIS_PROVIDER=gemini`) | Implemented |
+| Specialist AI Analysis Pipeline | Multi-stage specialist extraction/validation services | Planned (Phase 5) |
 | Saved Briefs | Opt-in persistent storage | Planned |
 
 ---
@@ -58,12 +61,12 @@ flowchart LR
     A[React Frontend] -->|POST /api/v1/analyses| B[FastAPI Route]
     B --> C[AnalysisOrchestrator]
     C --> D[AnalysisProvider Protocol]
-    D --> E[MockAnalysisProvider]
+    D --> E[MockAnalysisProvider or GeminiAnalysisProvider]
     C --> F[Schema & Evidence Validator]
     F --> A
 ```
 
-Phase 4 specialist stages (requirement extraction, ambiguity detection, missing-detail detection, clarification generation, evidence verification, and brief synthesis) will plug behind the `AnalysisProvider` / `AnalysisOrchestrator` boundary without changing route handlers or frontend components.
+Phase 5 specialist stages (requirement extraction, ambiguity detection, missing-detail detection, clarification generation, evidence verification, and brief synthesis) will plug behind the `AnalysisProvider` / `AnalysisOrchestrator` boundary without changing route handlers or frontend components.
 
 ### Project Structure
 
@@ -103,6 +106,7 @@ BriefReady/
     │   │   └── analysis.py         # AnalysisMode, AnalysisMetadata, AnalysisRequest, AnalysisResponse
     │   ├── providers/
     │   │   ├── base.py             # AnalysisProvider Protocol
+    │   │   ├── gemini_provider.py  # Single-call google-genai adapter (timeouts, retries, untrusted-data framing)
     │   │   └── mock_provider.py    # Deterministic demo provider with verbatim span extraction
     │   ├── services/
     │   │   ├── analysis_service.py # Evidence/consistency validator & draft brief builder
@@ -115,7 +119,8 @@ BriefReady/
         ├── test_health.py
         ├── test_analyses.py
         ├── test_validation.py
-        └── test_mock_provider.py
+        ├── test_mock_provider.py
+        └── test_gemini_provider.py
 ```
 
 ---
@@ -128,7 +133,7 @@ BriefReady/
 | Backend | Python 3.11+, FastAPI, Uvicorn |
 | Validation & Config | Pydantic v2, pydantic-settings |
 | Testing | pytest, httpx (`TestClient`) |
-| Planned AI | Google Gemini API *(Phase 4 — not yet installed)* |
+| AI Provider | Google Gemini API via official `google-genai` SDK (`GEMINI_MODEL=gemini-3.5-flash-lite`) |
 
 ---
 
@@ -241,7 +246,20 @@ Copy-Item .env.example .env
 
 *(macOS / Linux: `cp .env.example .env`)*
 
-Keep `GEMINI_API_KEY` empty during Phase 3. Only `VITE_*` variables are exposed to the frontend bundle.
+To enable live Gemini analysis locally, configure these values in your root `.env` (never commit `.env` or prefix secret keys with `VITE_`):
+
+```env
+ANALYSIS_PROVIDER=gemini
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_TIMEOUT_SECONDS=25
+GEMINI_TOTAL_DEADLINE_SECONDS=40
+GEMINI_MAX_RETRIES=2
+GEMINI_RETRY_BACKOFF_SECONDS=0.5
+GEMINI_MAX_OUTPUT_TOKENS=4096
+```
+
+Keep `ANALYSIS_PROVIDER=mock` if you want deterministic demonstration mode without a Gemini API key.
 
 ### 2. Backend Setup & Run (PowerShell)
 
@@ -308,7 +326,8 @@ Remaining security requirements for later phases (input validation alone does no
 - [x] Phase 1: Project foundation, `.env.example`, `/api/v1/health`
 - [x] Phase 2: Modular frontend foundation, editorial landing page & workspace redesign
 - [x] Phase 3: Backend architecture, `POST /api/v1/analyses`, provider/orchestrator, HTTP integration, `pytest` suite
-- [ ] Phase 4: Google Gemini API integration & specialist analysis stages
+- [x] Phase 4: Google Gemini API single-call integration (`GeminiAnalysisProvider`, retries/timeouts, mocked tests)
+- [ ] Phase 5: Specialist AI analysis pipeline & evaluation
 - [ ] Live browser & responsive visual verification
 - [ ] Opt-in Saved Briefs persistence & authentication (future phase)
 - [ ] Production deployment

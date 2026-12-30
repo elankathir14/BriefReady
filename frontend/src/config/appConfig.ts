@@ -13,7 +13,7 @@ export const API_CONFIG = {
     ""
   ),
   v1Prefix: "/api/v1",
-  requestTimeoutMs: 15000,
+  requestTimeoutMs: 45000,
 } as const;
 
 export const REQUEST_LIMITS = {

@@ -163,6 +163,12 @@ export default function App() {
             validationError={analysis.validationError}
             isLoading={analysis.status === "loading"}
             serviceMode={analysis.serviceMode}
+            lastResultMode={analysis.result?.mode}
+            lastProviderLabel={
+              analysis.result
+                ? `${analysis.result.providerName ?? "provider"} (${analysis.result.modelLabel})`
+                : undefined
+            }
             textareaRef={textareaRef}
             onChangeText={analysis.setRequestText}
             onAnalyse={() => void analysis.analyse()}

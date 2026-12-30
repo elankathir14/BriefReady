@@ -25,7 +25,7 @@ export function AnalysisResultsView({
 
   return (
     <div className="space-y-8" aria-label="Analysis results">
-      {analysis.isSampleData ? (
+      {analysis.isSampleData || analysis.mode === "mock" ? (
         <NoticeBanner
           tone="warning"
           title="Sample / mock analysis — not live AI output"
@@ -33,11 +33,33 @@ export function AnalysisResultsView({
           <p>
             Showing pre-authored demonstration data for the example request (
             {analysis.providerName ? `${analysis.providerName} provider · ` : ""}
-            {analysis.modelLabel}). Live Google Gemini analysis connects in
-            Phase 4. Generated at {formatTimestamp(analysis.analysedAt)}.
+            {analysis.modelLabel}). Configure{" "}
+            <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px]">
+              ANALYSIS_PROVIDER=gemini
+            </code>{" "}
+            with a backend API key for live analysis. Generated at{" "}
+            {formatTimestamp(analysis.analysedAt)}.
           </p>
         </NoticeBanner>
-      ) : null}
+      ) : (
+        <NoticeBanner
+          tone="info"
+          title="Live AI analysis"
+        >
+          <p>
+            Generated via{" "}
+            <span className="font-medium text-text-primary">
+              {analysis.providerName ?? "AI"}
+            </span>{" "}
+            provider using model{" "}
+            <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px]">
+              {analysis.modelLabel}
+            </code>{" "}
+            at {formatTimestamp(analysis.analysedAt)}. Review all requirements
+            and evidence before sharing.
+          </p>
+        </NoticeBanner>
+      )}
 
       <section aria-labelledby="overview-heading" className="space-y-3">
         <h2

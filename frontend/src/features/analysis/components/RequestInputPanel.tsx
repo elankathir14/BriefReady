@@ -7,6 +7,7 @@ import {
   TrashIcon,
   XCircleIcon,
 } from "../../../components/ui/Icons";
+import type { AnalysisMode } from "../../../types/analysis";
 import type { AnalysisServiceMode } from "../../../services/analysisService";
 
 import { isNearCharacterLimit } from "../../../utils/validation";
@@ -16,6 +17,8 @@ interface RequestInputPanelProps {
   validationError: string | null;
   isLoading: boolean;
   serviceMode: AnalysisServiceMode;
+  lastResultMode?: AnalysisMode;
+  lastProviderLabel?: string;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   onChangeText: (value: string) => void;
   onAnalyse: () => void;
@@ -28,6 +31,8 @@ export function RequestInputPanel({
   validationError,
   isLoading,
   serviceMode,
+  lastResultMode,
+  lastProviderLabel,
   textareaRef,
   onChangeText,
   onAnalyse,
@@ -65,14 +70,28 @@ export function RequestInputPanel({
           </p>
         </div>
 
-        <span className="inline-flex w-fit items-center gap-1.5 rounded border border-unclear-border bg-unclear-bg px-2.5 py-1 text-[11px] font-medium text-unclear-text">
-          <InfoIcon className="h-3.5 w-3.5 text-unclear" />
-          <span>
-            {serviceMode === "api"
-              ? "FastAPI v1 · Mock provider active"
-              : "Offline mock mode · Sample data only"}
+        {serviceMode === "mock" || lastResultMode === "mock" ? (
+          <span className="inline-flex w-fit items-center gap-1.5 rounded border border-unclear-border bg-unclear-bg px-2.5 py-1 text-[11px] font-medium text-unclear-text">
+            <InfoIcon className="h-3.5 w-3.5 text-unclear" />
+            <span>
+              {serviceMode === "mock"
+                ? "Offline mock mode · Sample data only"
+                : `Mock provider active${lastProviderLabel ? ` · ${lastProviderLabel}` : ""}`}
+            </span>
           </span>
-        </span>
+        ) : lastResultMode === "live" ? (
+          <span className="inline-flex w-fit items-center gap-1.5 rounded border border-confirmed-border bg-confirmed-bg px-2.5 py-1 text-[11px] font-medium text-confirmed-text">
+            <InfoIcon className="h-3.5 w-3.5 text-confirmed" />
+            <span>
+              Live AI{lastProviderLabel ? ` · ${lastProviderLabel}` : ""}
+            </span>
+          </span>
+        ) : (
+          <span className="inline-flex w-fit items-center gap-1.5 rounded border border-border-strong bg-surface-secondary px-2.5 py-1 text-[11px] font-medium text-text-secondary">
+            <InfoIcon className="h-3.5 w-3.5 text-text-muted" />
+            <span>FastAPI v1 · Backend provider</span>
+          </span>
+        )}
       </div>
 
       <form
@@ -160,8 +179,8 @@ export function RequestInputPanel({
 
         <div className="flex flex-col gap-3 border-t border-border bg-surface-secondary/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-text-muted">
-            Messages stay in memory only. Live Gemini analysis connects in Phase
-            4.
+            Messages stay in memory only and are analysed by the configured
+            backend provider.
           </p>
 
           <Button

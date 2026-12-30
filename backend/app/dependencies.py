@@ -1,19 +1,53 @@
+from functools import lru_cache
+
 from fastapi import Depends
+from google import genai
 
 from app.config import settings
 from app.core.exceptions import ProviderUnavailableError
 from app.providers.base import AnalysisProvider
+from app.providers.gemini_provider import GeminiAnalysisProvider, create_gemini_client
 from app.providers.mock_provider import MockAnalysisProvider
 from app.services.analysis_orchestrator import AnalysisOrchestrator
+
+
+@lru_cache(maxsize=4)
+def _get_cached_gemini_client(api_key: str, timeout_seconds: float) -> genai.Client:
+    """Reuse google-genai Client instances across requests for connection pooling."""
+    return create_gemini_client(api_key=api_key, timeout_seconds=timeout_seconds)
 
 
 def get_analysis_provider() -> AnalysisProvider:
     """Composition root selecting the configured AnalysisProvider adapter."""
     provider_name = settings.analysis_provider.strip().lower()
+
     if provider_name == "mock":
         return MockAnalysisProvider()
+
+    if provider_name == "gemini":
+        api_key = settings.gemini_api_key.strip()
+        model = settings.gemini_model.strip()
+        if not api_key:
+            raise ProviderUnavailableError(
+                "Gemini API key is not configured on the backend."
+            )
+        if not model:
+            raise ProviderUnavailableError(
+                "Gemini model name is not configured on the backend."
+            )
+        client = _get_cached_gemini_client(api_key, settings.gemini_timeout_seconds)
+        return GeminiAnalysisProvider(
+            client=client,
+            model=model,
+            timeout_seconds=settings.gemini_timeout_seconds,
+            total_deadline_seconds=settings.gemini_total_deadline_seconds,
+            max_retries=settings.gemini_max_retries,
+            retry_backoff_seconds=settings.gemini_retry_backoff_seconds,
+            max_output_tokens=settings.gemini_max_output_tokens,
+        )
+
     raise ProviderUnavailableError(
-        f"Configured analysis provider '{provider_name}' is not available in Phase 3."
+        f"Configured analysis provider '{provider_name}' is not supported."
     )
 
 

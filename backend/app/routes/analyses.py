@@ -17,10 +17,11 @@ router = APIRouter(tags=["analyses"])
         "Validates a raw client request and returns a structured requirement "
         "breakdown, verbatim evidence quotes, clarification questions, draft "
         "deliverables, and an editable project brief.\n\n"
-        "**Phase 3 limitation:** Uses the deterministic `MockAnalysisProvider`, "
-        "which supports only the demonstration request (`Build a modern website "
-        "quickly with a contact page.`). Unsupported requests return HTTP 422 "
-        "with error code `DEMO_SAMPLE_ONLY`."
+        "Provider behavior is controlled by `ANALYSIS_PROVIDER`:\n"
+        "- `mock` (default): deterministic demonstration request only; "
+        "unsupported inputs return HTTP 422 `DEMO_SAMPLE_ONLY`.\n"
+        "- `gemini`: live single-call structured analysis using Google Gemini "
+        "and `GEMINI_MODEL`."
     ),
     responses={
         413: {
@@ -31,9 +32,21 @@ router = APIRouter(tags=["analyses"])
             "model": ErrorResponse,
             "description": "Validation failure or unsupported request in mock mode (`DEMO_SAMPLE_ONLY`).",
         },
+        429: {
+            "model": ErrorResponse,
+            "description": "Upstream AI provider rate limit exceeded.",
+        },
         502: {
             "model": ErrorResponse,
             "description": "Analysis provider returned a malformed or inconsistent payload.",
+        },
+        503: {
+            "model": ErrorResponse,
+            "description": "Configured analysis provider is unavailable or missing configuration.",
+        },
+        504: {
+            "model": ErrorResponse,
+            "description": "Upstream AI provider request timed out.",
         },
         500: {
             "model": ErrorResponse,

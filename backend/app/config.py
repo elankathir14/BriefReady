@@ -22,8 +22,15 @@ class Settings(BaseSettings):
     max_request_body_bytes: int = 65536
     analysis_provider: str = "mock"
 
-    # Reserved for Phase 4 — Google Gemini API integration.
+    # Google Gemini API settings (Phase 4 — backend only, never exposed to frontend).
+    # Keep frontend API_CONFIG.requestTimeoutMs (45s) strictly above gemini_total_deadline_seconds (40s).
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: float = 25.0
+    gemini_total_deadline_seconds: float = 40.0
+    gemini_max_retries: int = 2
+    gemini_retry_backoff_seconds: float = 0.5
+    gemini_max_output_tokens: int = 4096
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
