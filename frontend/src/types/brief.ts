@@ -1,8 +1,12 @@
 export interface ProjectBrief {
   title: string;
   summary: string;
+  objectives: string[];
   confirmedScope: string[];
+  deliverables: string[];
   itemsNeedingClarification: string[];
+  clarificationQuestions: string[];
+  constraints: string;
   budget: string;
   timeline: string;
   pageCount: string;
@@ -11,7 +15,11 @@ export interface ProjectBrief {
   additionalNotes: string;
 }
 
-export type BriefTextField = Exclude<
-  keyof ProjectBrief,
-  "confirmedScope" | "itemsNeedingClarification"
->;
+export type BriefListKey =
+  | "objectives"
+  | "confirmedScope"
+  | "deliverables"
+  | "itemsNeedingClarification"
+  | "clarificationQuestions";
+
+export type BriefTextField = Exclude<keyof ProjectBrief, BriefListKey>;

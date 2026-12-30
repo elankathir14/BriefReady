@@ -18,7 +18,9 @@ import { EditableBriefPreview } from "./features/brief/components/EditableBriefP
 import { useEditableBrief } from "./features/brief/hooks/useEditableBrief";
 import { HowItWorksView } from "./features/guide/components/HowItWorksView";
 import { LandingPage } from "./features/landing/components/LandingPage";
-import { SavedBriefsPlaceholder } from "./features/saved/components/SavedBriefsPlaceholder";
+import { SavedBriefsView } from "./features/saved/components/SavedBriefsView";
+import { useSavedBriefs } from "./features/saved/hooks/useSavedBriefs";
+import type { SavedBriefRecord } from "./features/saved/services/savedBriefsStore";
 import { SAMPLE_CLIENT_REQUEST } from "./mocks/sampleAnalysis";
 import { httpAnalysisService } from "./services/httpAnalysisService";
 import type { NavItem, NavRouteId } from "./types/navigation";
@@ -37,8 +39,7 @@ const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   {
     id: "saved-briefs",
     label: "Saved Briefs",
-    description: "Disabled in Phase 2",
-    statusLabel: "Soon",
+    description: "Explicit local saves",
   },
   {
     id: "how-it-works",
@@ -57,6 +58,7 @@ export default function App() {
   const { health, retry: retryHealth } = useBackendHealth();
   const analysis = useRequestAnalysis(httpAnalysisService);
   const editableBrief = useEditableBrief(analysis.result);
+  const savedBriefs = useSavedBriefs();
 
   const showToast = useCallback((tone: "success" | "error", text: string) => {
     if (toastTimerRef.current !== null) {
@@ -135,6 +137,38 @@ export default function App() {
     void analysis.analyse(SAMPLE_CLIENT_REQUEST);
   }, [analysis, scrollToTop]);
 
+  const handleSaveBrief = useCallback(
+    (name: string) => {
+      if (!editableBrief.brief || !analysis.result) return;
+      const ok = savedBriefs.saveBrief(
+        name,
+        editableBrief.brief,
+        analysis.result,
+        analysis.deliverables
+      );
+      if (ok) {
+        showToast("success", "Brief saved to this browser.");
+      } else {
+        showToast("error", "Could not save brief to browser storage.");
+      }
+    },
+    [analysis.deliverables, analysis.result, editableBrief.brief, savedBriefs, showToast]
+  );
+
+  const handleOpenSavedBrief = useCallback(
+    (record: SavedBriefRecord) => {
+      analysis.hydrateAnalysis(record.analysis, record.deliverables);
+      // Defer brief hydration one frame after analysis result effect resets baseline.
+      window.requestAnimationFrame(() => {
+        editableBrief.loadBrief(record.brief);
+      });
+      setActiveRoute("workspace");
+      scrollToTop();
+      showToast("success", `Opened "${record.name}".`);
+    },
+    [analysis, editableBrief, scrollToTop, showToast]
+  );
+
   if (activeRoute === "landing") {
     return (
       <>
@@ -197,6 +231,8 @@ export default function App() {
               analysis={analysis.result}
               deliverables={analysis.deliverables}
               onToggleDeliverable={analysis.toggleDeliverable}
+              onResetDeliverableChecks={analysis.resetDeliverableChecks}
+              onNotify={showToast}
               briefSection={
                 <EditableBriefPreview
                   brief={editableBrief.brief}
@@ -207,6 +243,7 @@ export default function App() {
                   onAddListItem={editableBrief.addListItem}
                   onRemoveListItem={editableBrief.removeListItem}
                   onReset={editableBrief.resetBrief}
+                  onSaveToBrowser={handleSaveBrief}
                   onNotify={showToast}
                 />
               }
@@ -216,7 +253,25 @@ export default function App() {
       ) : null}
 
       {activeRoute === "saved-briefs" ? (
-        <SavedBriefsPlaceholder
+        <SavedBriefsView
+          records={savedBriefs.records}
+          storageError={savedBriefs.storageError}
+          onOpenBrief={handleOpenSavedBrief}
+          onRenameBrief={(id, name) => {
+            if (savedBriefs.renameBrief(id, name)) {
+              showToast("success", "Saved brief renamed.");
+            }
+          }}
+          onDeleteBrief={(id) => {
+            if (savedBriefs.deleteBrief(id)) {
+              showToast("success", "Saved brief deleted.");
+            }
+          }}
+          onClearAll={() => {
+            if (savedBriefs.clearAllBriefs()) {
+              showToast("success", "All saved briefs cleared.");
+            }
+          }}
           onGoToWorkspace={() => setActiveRoute("workspace")}
         />
       ) : null}

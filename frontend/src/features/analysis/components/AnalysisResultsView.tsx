@@ -12,6 +12,8 @@ interface AnalysisResultsViewProps {
   analysis: AnalysisResult;
   deliverables: readonly Deliverable[];
   onToggleDeliverable: (deliverableId: string) => void;
+  onResetDeliverableChecks: () => void;
+  onNotify: (tone: "success" | "error", text: string) => void;
   briefSection: ReactNode;
 }
 
@@ -19,9 +21,12 @@ export function AnalysisResultsView({
   analysis,
   deliverables,
   onToggleDeliverable,
+  onResetDeliverableChecks,
+  onNotify,
   briefSection,
 }: AnalysisResultsViewProps) {
   const counts = deriveAnalysisCounts(analysis);
+  const metrics = analysis.qualityMetrics;
 
   return (
     <div className="space-y-8" aria-label="Analysis results">
@@ -42,10 +47,7 @@ export function AnalysisResultsView({
           </p>
         </NoticeBanner>
       ) : (
-        <NoticeBanner
-          tone="info"
-          title="Live AI analysis"
-        >
+        <NoticeBanner tone="info" title="Live AI analysis">
           <p>
             Generated via{" "}
             <span className="font-medium text-text-primary">
@@ -73,13 +75,54 @@ export function AnalysisResultsView({
         </p>
         <blockquote className="border-l-2 border-border-strong bg-surface-secondary/60 px-4 py-2.5 text-sm leading-relaxed text-text-primary">
           <span className="mb-1 block text-[11px] font-medium tracking-wide text-text-muted uppercase">
-            Source message (plain text)
+            Source message (plain text — original analysis is never altered by
+            brief edits)
           </span>
           {analysis.sourceRequest}
         </blockquote>
       </section>
 
       <AnalysisSummaryCards counts={counts} />
+
+      {metrics ? (
+        <section
+          aria-label="Brief completeness indicator"
+          className="rounded-lg border border-border bg-surface px-5 py-4"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-xs font-semibold text-text-primary">
+              Brief completeness score
+              <span className="ml-2 font-normal text-text-muted">
+                (deterministic — not AI accuracy)
+              </span>
+            </p>
+            <span className="font-mono text-sm font-semibold tabular-nums text-text-primary">
+              {metrics.readinessScore} / 100
+            </span>
+          </div>
+          <div
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-secondary"
+            role="progressbar"
+            aria-valuenow={metrics.readinessScore}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Brief completeness"
+          >
+            <div
+              className="h-full bg-accent transition-all"
+              style={{ width: `${metrics.readinessScore}%` }}
+            />
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-text-secondary">
+            <span>High-priority questions: {metrics.highPriorityQuestionsCount}</span>
+            <span>Confirmed deliverables: {metrics.confirmedDeliverablesCount}</span>
+            <span>Pending deliverables: {metrics.pendingDeliverablesCount}</span>
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-text-muted">
+            {metrics.readinessNote}
+          </p>
+        </section>
+      ) : null}
 
       <div className="space-y-8">
         <RequirementListSection
@@ -96,11 +139,16 @@ export function AnalysisResultsView({
         />
       </div>
 
-      <ClarificationQuestionsPanel questions={analysis.clarificationQuestions} />
+      <ClarificationQuestionsPanel
+        questions={analysis.clarificationQuestions}
+        onNotify={onNotify}
+      />
 
       <DeliverablesChecklist
         deliverables={deliverables}
         onToggle={onToggleDeliverable}
+        onResetChecks={onResetDeliverableChecks}
+        onNotify={onNotify}
       />
 
       {briefSection}

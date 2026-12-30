@@ -329,7 +329,8 @@ Remaining security requirements for later phases (input validation alone does no
 - [x] Phase 4: Google Gemini API single-call integration (`GeminiAnalysisProvider`, retries/timeouts, mocked tests)
 - [x] Phase 5: Deterministic specialist analysis pipeline (`services/specialists/`: requirement normalization, ambiguity detection, missing-info gaps, clarification grouping, deliverable classification)
 - [x] Phase 6: Strengthened evidence validation (offsets, IDs, contradictions, unsupported claims) & deterministic readiness metrics
-- [ ] Phase 7: Complete editable brief workspace, exports & opt-in Saved Briefs
+- [x] Phase 7: Complete editable brief workspace (readiness indicator, grouped questions, confirmed vs. pending deliverables, Markdown/text/print-PDF export, explicit opt-in Saved Briefs)
+- [ ] Phase 8: Testing, security hardening (rate limiting, concurrency cap, headers) & evaluation dataset
 - [ ] Live browser & responsive visual verification
 - [ ] Opt-in Saved Briefs persistence & authentication (future phase)
 - [ ] Production deployment

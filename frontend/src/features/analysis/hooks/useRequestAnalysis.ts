@@ -118,12 +118,31 @@ export function useRequestAnalysis(service: AnalysisService) {
   const toggleDeliverable = useCallback((deliverableId: string) => {
     setDeliverables((current) =>
       current.map((item) =>
-        item.id === deliverableId
+        item.id === deliverableId && item.basis === "confirmed"
           ? { ...item, completed: !item.completed }
           : item
       )
     );
   }, []);
+
+  const resetDeliverableChecks = useCallback(() => {
+    setDeliverables((current) =>
+      current.map((item) => ({ ...item, completed: false }))
+    );
+  }, []);
+
+  const hydrateAnalysis = useCallback(
+    (savedResult: AnalysisResult, savedDeliverables: readonly Deliverable[]) => {
+      cancelInFlight();
+      setRequestTextState(savedResult.sourceRequest);
+      setValidationError(null);
+      setError(null);
+      setResult(savedResult);
+      setDeliverables(savedDeliverables.map((item) => ({ ...item })));
+      setStatus("success");
+    },
+    [cancelInFlight]
+  );
 
   return {
     requestText,
@@ -138,5 +157,7 @@ export function useRequestAnalysis(service: AnalysisService) {
     clearAll,
     analyse,
     toggleDeliverable,
+    resetDeliverableChecks,
+    hydrateAnalysis,
   };
 }

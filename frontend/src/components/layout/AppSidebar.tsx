@@ -118,11 +118,11 @@ function SidebarContent({
       <div className="mt-6 border-t border-border px-2.5 pt-4">
         <div className="flex items-center gap-1.5 text-xs font-medium text-text-primary">
           <LockIcon className="h-3.5 w-3.5 text-text-muted" />
-          <span>In-memory only</span>
+          <span>Opt-in local saves</span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
-          Client messages are never saved automatically or sent to an AI model
-          in preview mode.
+          Client messages stay in memory unless you explicitly click Save to
+          browser. Avoid saving secrets on shared devices.
         </p>
       </div>
     </div>

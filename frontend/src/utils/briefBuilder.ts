@@ -1,32 +1,102 @@
-import type { AnalysisResult } from "../types/analysis";
+import type { AnalysisResult, Deliverable } from "../types/analysis";
 import type { ProjectBrief } from "../types/brief";
 
-const TBD_LABEL = "TBD — awaiting client clarification";
+export const TBD_LABEL = "TBD — awaiting client clarification";
 
 export function buildInitialBrief(analysis: AnalysisResult): ProjectBrief {
   const confirmedTitles = analysis.confirmed
     .map((item) => item.title.trim())
     .filter(Boolean);
   const derivedTitle =
-    confirmedTitles.length > 0
+    analysis.brief?.title ||
+    (confirmedTitles.length > 0
       ? `${confirmedTitles.slice(0, 2).join(" & ")} (Draft)`
-      : "Untitled Project Brief (Draft)";
+      : "Untitled Project Brief (Draft)");
+
+  const confirmedDeliverables = analysis.deliverables
+    .filter((item) => item.basis === "confirmed")
+    .map((item) => item.title);
 
   return {
     title: derivedTitle,
     summary:
+      analysis.brief?.summary ||
       "Draft brief generated from the explicitly confirmed requirements in the client request. Unclear and missing details are kept separate and marked TBD until confirmed.",
-    confirmedScope: analysis.confirmed.map((item) => item.title),
-    itemsNeedingClarification: analysis.unclear.map(
-      (item) => `${item.title} — ${item.ambiguityReason}`
+    objectives: analysis.confirmed.map((item) => item.description),
+    confirmedScope:
+      analysis.brief?.confirmedScope?.length
+        ? [...analysis.brief.confirmedScope]
+        : analysis.confirmed.map((item) => item.title),
+    deliverables: confirmedDeliverables,
+    itemsNeedingClarification:
+      analysis.brief?.itemsNeedingClarification?.length
+        ? [...analysis.brief.itemsNeedingClarification]
+        : analysis.unclear.map((item) => `${item.title} — ${item.ambiguityReason}`),
+    clarificationQuestions: analysis.clarificationQuestions.map(
+      (q) => q.question
     ),
-    budget: TBD_LABEL,
-    timeline: TBD_LABEL,
-    pageCount: TBD_LABEL,
-    contentResponsibilities: TBD_LABEL,
-    acceptanceCriteria: TBD_LABEL,
-    additionalNotes: "",
+    constraints: TBD_LABEL,
+    budget: analysis.brief?.budget || TBD_LABEL,
+    timeline: analysis.brief?.timeline || TBD_LABEL,
+    pageCount: analysis.brief?.pageCount || TBD_LABEL,
+    contentResponsibilities:
+      analysis.brief?.contentResponsibilities || TBD_LABEL,
+    acceptanceCriteria: analysis.brief?.acceptanceCriteria || TBD_LABEL,
+    additionalNotes: analysis.brief?.additionalNotes || "",
   };
+}
+
+export function formatListSection(
+  heading: string,
+  items: readonly string[],
+  fallback: string
+): string[] {
+  const lines = [`## ${heading}`];
+  const cleaned = items.map((item) => item.trim()).filter(Boolean);
+  if (cleaned.length === 0) {
+    lines.push(`- ${fallback}`);
+  } else {
+    for (const item of cleaned) {
+      lines.push(`- ${item}`);
+    }
+  }
+  lines.push("");
+  return lines;
+}
+
+export function formatQuestionsAsText(
+  questions: readonly { readonly priority: string; readonly question: string; readonly group?: string | null }[]
+): string {
+  if (questions.length === 0) return "No clarification questions.";
+  return questions
+    .map((q, index) => {
+      const groupTag = q.group ? ` [${q.group}]` : "";
+      return `${index + 1}. (${q.priority.toUpperCase()} priority)${groupTag} ${q.question}`;
+    })
+    .join("\n");
+}
+
+export function formatConfirmedDeliverablesAsText(
+  deliverables: readonly Deliverable[]
+): string {
+  const confirmed = deliverables.filter((d) => d.basis === "confirmed");
+  const pending = deliverables.filter((d) => d.basis !== "confirmed");
+  const lines: string[] = ["Confirmed Deliverables (Agreed Scope):"];
+  if (confirmed.length === 0) {
+    lines.push(`- ${TBD_LABEL}`);
+  } else {
+    for (const item of confirmed) {
+      lines.push(`- [${item.completed ? "x" : " "}] ${item.title}`);
+    }
+  }
+  if (pending.length > 0) {
+    lines.push("");
+    lines.push("Pending Clarification (Not Yet Confirmed):");
+    for (const item of pending) {
+      lines.push(`- ${item.title}`);
+    }
+  }
+  return lines.join("\n");
 }
 
 export function formatBriefAsPlainText(
@@ -42,28 +112,33 @@ export function formatBriefAsPlainText(
 
   lines.push(`# ${brief.title.trim() || "Untitled Project Brief"}`);
   lines.push("");
-  lines.push("## Summary");
+  lines.push("## Project Overview");
   lines.push(brief.summary.trim() || TBD_LABEL);
   lines.push("");
-  lines.push("## Confirmed Scope");
-  if (brief.confirmedScope.length > 0) {
-    for (const item of brief.confirmedScope) {
-      if (item.trim()) lines.push(`- ${item.trim()}`);
-    }
-  } else {
-    lines.push(`- ${TBD_LABEL}`);
-  }
-  lines.push("");
-  lines.push("## Items Needing Clarification");
-  if (brief.itemsNeedingClarification.length > 0) {
-    for (const item of brief.itemsNeedingClarification) {
-      if (item.trim()) lines.push(`- ${item.trim()}`);
-    }
-  } else {
-    lines.push("- None");
-  }
-  lines.push("");
-  lines.push("## Open / Missing Project Details");
+  lines.push(...formatListSection("Objectives", brief.objectives, TBD_LABEL));
+  lines.push(
+    ...formatListSection(
+      "Confirmed Requirements & Scope",
+      brief.confirmedScope,
+      TBD_LABEL
+    )
+  );
+  lines.push(
+    ...formatListSection(
+      "Confirmed Deliverables",
+      brief.deliverables,
+      TBD_LABEL
+    )
+  );
+  lines.push(
+    ...formatListSection(
+      "Unresolved / Items Needing Clarification",
+      brief.itemsNeedingClarification,
+      "None"
+    )
+  );
+  lines.push("## Constraints & Open Details");
+  lines.push(`- Constraints: ${brief.constraints.trim() || TBD_LABEL}`);
   lines.push(`- Budget: ${brief.budget.trim() || TBD_LABEL}`);
   lines.push(`- Timeline: ${brief.timeline.trim() || TBD_LABEL}`);
   lines.push(`- Total Number of Pages: ${brief.pageCount.trim() || TBD_LABEL}`);
@@ -73,12 +148,19 @@ export function formatBriefAsPlainText(
   lines.push(
     `- Acceptance Criteria: ${brief.acceptanceCriteria.trim() || TBD_LABEL}`
   );
+  lines.push("");
+  lines.push(
+    ...formatListSection(
+      "Clarification Questions",
+      brief.clarificationQuestions,
+      "None"
+    )
+  );
 
   if (brief.additionalNotes.trim()) {
-    lines.push("");
     lines.push("## Additional Notes");
     lines.push(brief.additionalNotes.trim());
   }
 
-  return lines.join("\n");
+  return lines.join("\n").trimEnd();
 }
