@@ -16,7 +16,13 @@ class Settings(BaseSettings):
     backend_port: int = 8000
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    # Reserved for the upcoming Google Gemini API integration phase.
+    # Analysis request constraints (named configuration constants).
+    request_min_length: int = 10
+    request_max_length: int = 4000
+    max_request_body_bytes: int = 65536
+    analysis_provider: str = "mock"
+
+    # Reserved for Phase 4 — Google Gemini API integration.
     gemini_api_key: str = ""
 
     model_config = SettingsConfigDict(

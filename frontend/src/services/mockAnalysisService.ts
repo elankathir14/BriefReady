@@ -3,18 +3,8 @@ import {
   SAMPLE_ANALYSIS_RESULT,
   SAMPLE_CLIENT_REQUEST,
 } from "../mocks/sampleAnalysis";
-import type { AnalysisError, AnalysisResult } from "../types/analysis";
-import type { AnalysisService } from "./analysisService";
-
-export class MockAnalysisError extends Error {
-  readonly details: AnalysisError;
-
-  constructor(details: AnalysisError) {
-    super(details.message);
-    this.name = "MockAnalysisError";
-    this.details = details;
-  }
-}
+import type { AnalysisResult } from "../types/analysis";
+import { AnalysisServiceError, type AnalysisService } from "./analysisService";
 
 export function normalizeRequestForComparison(text: string): string {
   return text.trim().replace(/\s+/g, " ").replace(/\.$/, "").toLowerCase();
@@ -53,6 +43,10 @@ function waitWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/**
+ * Offline demonstration adapter retained solely for explicit test/offline use.
+ * Production runtime uses HttpAnalysisService (`POST /api/v1/analyses`).
+ */
 export class MockAnalysisService implements AnalysisService {
   readonly mode = "mock" as const;
 
@@ -63,11 +57,11 @@ export class MockAnalysisService implements AnalysisService {
     await waitWithAbort(UI_TIMINGS.mockAnalysisDelayMs, signal);
 
     if (!isSampleClientRequest(requestText)) {
-      throw new MockAnalysisError({
+      throw new AnalysisServiceError({
         code: "DEMO_SAMPLE_ONLY",
         title: "Live AI analysis is not enabled yet",
         message:
-          "Phase 2 runs in sample mock mode and will not fabricate analysis for custom client requests. Click 'Load Example' to inspect the verified demonstration dataset, or wait for Phase 3 Google Gemini integration.",
+          "Offline mock mode supports only the demonstration request. Click 'Load Example' to inspect the sample dataset, or wait for Phase 4 Google Gemini integration.",
       });
     }
 
@@ -78,5 +72,3 @@ export class MockAnalysisService implements AnalysisService {
     };
   }
 }
-
-export const defaultAnalysisService: AnalysisService = new MockAnalysisService();

@@ -4,7 +4,7 @@ import type { HealthResponse } from "../types/api";
 export type { HealthResponse };
 
 export const API_V1_PREFIX = API_CONFIG.v1Prefix;
-const API_V1_BASE_URL = `${API_CONFIG.baseUrl}${API_V1_PREFIX}`;
+export const API_V1_BASE_URL = `${API_CONFIG.baseUrl}${API_V1_PREFIX}`;
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
   const response = await fetch(`${API_V1_BASE_URL}/health`, { signal });

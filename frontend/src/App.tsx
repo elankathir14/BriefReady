@@ -20,7 +20,7 @@ import { HowItWorksView } from "./features/guide/components/HowItWorksView";
 import { LandingPage } from "./features/landing/components/LandingPage";
 import { SavedBriefsPlaceholder } from "./features/saved/components/SavedBriefsPlaceholder";
 import { SAMPLE_CLIENT_REQUEST } from "./mocks/sampleAnalysis";
-import { defaultAnalysisService } from "./services/mockAnalysisService";
+import { httpAnalysisService } from "./services/httpAnalysisService";
 import type { NavItem, NavRouteId } from "./types/navigation";
 
 const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
@@ -55,7 +55,7 @@ export default function App() {
   const toastIdRef = useRef(0);
 
   const { health, retry: retryHealth } = useBackendHealth();
-  const analysis = useRequestAnalysis(defaultAnalysisService);
+  const analysis = useRequestAnalysis(httpAnalysisService);
   const editableBrief = useEditableBrief(analysis.result);
 
   const showToast = useCallback((tone: "success" | "error", text: string) => {

@@ -1,3 +1,5 @@
+import type { ProjectBrief } from "./brief";
+
 export type RequirementClassification = "confirmed" | "unclear" | "missing";
 
 export type ClarificationPriority = "high" | "medium" | "low";
@@ -58,10 +60,32 @@ export interface Deliverable {
   readonly completed: boolean;
 }
 
+export interface AnalysisMetadata {
+  readonly mode: AnalysisMode;
+  readonly isSampleData: boolean;
+  readonly providerName: string;
+  readonly modelLabel: string;
+  readonly analysedAt: string;
+}
+
+export interface AnalysisApiResponse {
+  readonly id: string;
+  readonly metadata: AnalysisMetadata;
+  readonly sourceRequest: string;
+  readonly summary: string;
+  readonly confirmed: readonly ConfirmedRequirement[];
+  readonly unclear: readonly UnclearRequirement[];
+  readonly missing: readonly MissingRequirement[];
+  readonly clarificationQuestions: readonly ClarificationQuestion[];
+  readonly deliverables: readonly Deliverable[];
+  readonly brief: ProjectBrief;
+}
+
 export interface AnalysisResult {
   readonly id: string;
   readonly mode: AnalysisMode;
   readonly isSampleData: boolean;
+  readonly providerName?: string;
   readonly modelLabel: string;
   readonly analysedAt: string;
   readonly sourceRequest: string;
@@ -71,11 +95,16 @@ export interface AnalysisResult {
   readonly missing: readonly MissingRequirement[];
   readonly clarificationQuestions: readonly ClarificationQuestion[];
   readonly deliverables: readonly Deliverable[];
+  readonly brief?: ProjectBrief;
 }
 
 export type AnalysisErrorCode =
   | "DEMO_SAMPLE_ONLY"
   | "VALIDATION_ERROR"
+  | "REQUEST_TOO_LARGE"
+  | "NETWORK_ERROR"
+  | "REQUEST_TIMEOUT"
+  | "PROVIDER_ERROR"
   | "UNEXPECTED_ERROR";
 
 export interface AnalysisError {

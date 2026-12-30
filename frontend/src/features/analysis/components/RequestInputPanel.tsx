@@ -7,13 +7,15 @@ import {
   TrashIcon,
   XCircleIcon,
 } from "../../../components/ui/Icons";
+import type { AnalysisServiceMode } from "../../../services/analysisService";
+
 import { isNearCharacterLimit } from "../../../utils/validation";
 
 interface RequestInputPanelProps {
   requestText: string;
   validationError: string | null;
   isLoading: boolean;
-  serviceMode: "mock" | "live";
+  serviceMode: AnalysisServiceMode;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   onChangeText: (value: string) => void;
   onAnalyse: () => void;
@@ -63,12 +65,14 @@ export function RequestInputPanel({
           </p>
         </div>
 
-        {serviceMode === "mock" ? (
-          <span className="inline-flex w-fit items-center gap-1.5 rounded border border-unclear-border bg-unclear-bg px-2.5 py-1 text-[11px] font-medium text-unclear-text">
-            <InfoIcon className="h-3.5 w-3.5 text-unclear" />
-            <span>Preview mode · Sample data only</span>
+        <span className="inline-flex w-fit items-center gap-1.5 rounded border border-unclear-border bg-unclear-bg px-2.5 py-1 text-[11px] font-medium text-unclear-text">
+          <InfoIcon className="h-3.5 w-3.5 text-unclear" />
+          <span>
+            {serviceMode === "api"
+              ? "FastAPI v1 · Mock provider active"
+              : "Offline mock mode · Sample data only"}
           </span>
-        ) : null}
+        </span>
       </div>
 
       <form
@@ -157,7 +161,7 @@ export function RequestInputPanel({
         <div className="flex flex-col gap-3 border-t border-border bg-surface-secondary/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-text-muted">
             Messages stay in memory only. Live Gemini analysis connects in Phase
-            3.
+            4.
           </p>
 
           <Button
@@ -167,7 +171,7 @@ export function RequestInputPanel({
             aria-busy={isLoading}
             className="w-full sm:w-auto"
           >
-            {isLoading ? "Analysing sample..." : "Analyse Request"}
+            {isLoading ? "Analysing request..." : "Analyse Request"}
           </Button>
         </div>
       </form>

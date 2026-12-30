@@ -14,6 +14,16 @@ export function useEditableBrief(analysis: AnalysisResult | null) {
       return;
     }
 
+    if (analysis.brief) {
+      setBrief({
+        ...analysis.brief,
+        confirmedScope: [...analysis.brief.confirmedScope],
+        itemsNeedingClarification: [...analysis.brief.itemsNeedingClarification],
+      });
+      setIsDirty(false);
+      return;
+    }
+
     setBrief(buildInitialBrief(analysis));
     setIsDirty(false);
   }, [analysis]);
@@ -77,6 +87,16 @@ export function useEditableBrief(analysis: AnalysisResult | null) {
 
   const resetBrief = useCallback(() => {
     if (!analysis) return;
+    if (analysis.brief) {
+      setBrief({
+        ...analysis.brief,
+        confirmedScope: [...analysis.brief.confirmedScope],
+        itemsNeedingClarification: [...analysis.brief.itemsNeedingClarification],
+      });
+      setIsDirty(false);
+      return;
+    }
+
     setBrief(buildInitialBrief(analysis));
     setIsDirty(false);
   }, [analysis]);

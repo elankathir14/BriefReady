@@ -32,8 +32,9 @@ export function AnalysisResultsView({
         >
           <p>
             Showing pre-authored demonstration data for the example request (
+            {analysis.providerName ? `${analysis.providerName} provider · ` : ""}
             {analysis.modelLabel}). Live Google Gemini analysis connects in
-            Phase 3. Generated locally at {formatTimestamp(analysis.analysedAt)}.
+            Phase 4. Generated at {formatTimestamp(analysis.analysedAt)}.
           </p>
         </NoticeBanner>
       ) : null}

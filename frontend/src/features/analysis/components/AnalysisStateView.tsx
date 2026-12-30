@@ -41,7 +41,7 @@ export function AnalysisLoadingState() {
           className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent"
           aria-hidden="true"
         />
-        <span>Preparing sample analysis breakdown...</span>
+        <span>Analysing client request...</span>
       </div>
 
       <div className="h-16 rounded-md bg-surface-secondary" />

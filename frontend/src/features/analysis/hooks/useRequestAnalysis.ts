@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SAMPLE_CLIENT_REQUEST } from "../../../mocks/sampleAnalysis";
-import type { AnalysisService } from "../../../services/analysisService";
-import { MockAnalysisError } from "../../../services/mockAnalysisService";
+import {
+  AnalysisServiceError,
+  type AnalysisService,
+} from "../../../services/analysisService";
 import type {
   AnalysisError,
   AnalysisResult,
@@ -88,7 +90,7 @@ export function useRequestAnalysis(service: AnalysisService) {
           return false;
         }
 
-        if (err instanceof MockAnalysisError) {
+        if (err instanceof AnalysisServiceError) {
           setError(err.details);
         } else {
           setError({
