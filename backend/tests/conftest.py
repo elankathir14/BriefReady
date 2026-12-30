@@ -19,9 +19,12 @@ def sample_request() -> str:
 
 
 @pytest.fixture(autouse=True)
-def reset_rate_limiter_state() -> None:
+def isolate_test_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep tests deterministic and quota-safe even when local .env enables Gemini."""
+    from app.config import settings
     from app.dependencies import get_rate_limiter
 
+    monkeypatch.setattr(settings, "analysis_provider", "mock")
     get_rate_limiter().reset()
 
 

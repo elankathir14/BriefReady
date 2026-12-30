@@ -54,17 +54,33 @@ function mapBackendError(status: number, payload: unknown): AnalysisError {
   }
 
   if (
+    code === "RATE_LIMITED" ||
+    code === "PROVIDER_RATE_LIMITED" ||
+    status === 429
+  ) {
+    return {
+      code: "PROVIDER_ERROR",
+      title: "Too many analysis requests",
+      message:
+        message ?? "Please wait a moment before submitting another request.",
+    };
+  }
+
+  if (
     code === "PROVIDER_INVALID_RESPONSE" ||
     code === "PROVIDER_UNAVAILABLE" ||
     code === "PROVIDER_TIMEOUT" ||
-    code === "PROVIDER_RATE_LIMITED" ||
+    code === "SERVER_BUSY" ||
     status === 502 ||
     status === 503 ||
     status === 504
   ) {
     return {
       code: "PROVIDER_ERROR",
-      title: "Analysis service unavailable",
+      title:
+        code === "PROVIDER_TIMEOUT" || status === 504
+          ? "Analysis provider timed out"
+          : "Analysis service unavailable",
       message:
         message ??
         "The backend analysis provider could not complete this request. Please try again later.",
@@ -147,7 +163,9 @@ export class HttpAnalysisService implements AnalysisService {
     const base = (options.baseUrl ?? API_V1_BASE_URL).replace(/\/+$/, "");
     this.endpointUrl = `${base}/analyses`;
     this.timeoutMs = options.timeoutMs ?? API_CONFIG.requestTimeoutMs;
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl =
+      options.fetchImpl ??
+      ((input, init) => globalThis.fetch(input, init));
   }
 
   async analyseRequest(
@@ -214,11 +232,28 @@ export class HttpAnalysisService implements AnalysisService {
         throw error;
       }
 
+      const isLikelyNetworkError =
+        error instanceof TypeError &&
+        /failed to fetch|networkerror|load failed|fetch failed/i.test(
+          error.message
+        );
+
+      if (isLikelyNetworkError) {
+        throw new AnalysisServiceError({
+          code: "NETWORK_ERROR",
+          title: "Could not reach the backend API",
+          message:
+            "Ensure the FastAPI server is running on port 8000 and retry. BriefReady AI never silently falls back to mock data when the API fails.",
+        });
+      }
+
       throw new AnalysisServiceError({
-        code: "NETWORK_ERROR",
-        title: "Could not reach the backend API",
+        code: "UNEXPECTED_ERROR",
+        title: "Analysis request could not be sent",
         message:
-          "Ensure the FastAPI server is running on port 8000 and retry. BriefReady AI never silently falls back to mock data when the API fails.",
+          error instanceof Error && error.message
+            ? error.message
+            : "An unexpected client-side error occurred while sending the request.",
       });
     } finally {
       globalThis.clearTimeout(timeoutId);
